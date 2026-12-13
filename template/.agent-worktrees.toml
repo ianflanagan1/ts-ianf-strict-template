@@ -1,0 +1,28 @@
+# The agent worktree pool's settings for this repository:
+# see ~/projects/agent-worktrees/README.md.
+
+# The task that must pass before task agent:land fast-forwards main: the
+# same one the pre-commit hook runs, here on the rebased tree. Land commits
+# what its fixers change after the rebase.
+land_verify = "pre-commit"
+
+# Commands run in the slot on every acquire, after copying.
+prepare = [
+  # pnpm-lock.yaml records each link: dependency by a path relative to the
+  # checkout, such as ../presets/ts-preset-ianf-strict-2, which from a slot names a
+  # directory beside the slots. Each such neighbour of the main checkout gets
+  # a symlink of the same name beside the slots, so the path reaches the same
+  # checkout from both; a path that climbs further can't, and fails.
+  '''sed -n 's/^ *version: link:\.\.\/\([^/]*\).*/\1/p' pnpm-lock.yaml | sort -u | while IFS= read -r name; do if [ "$name" = .. ]; then echo "pnpm-lock.yaml links a package more than one directory up, which a slot can't reach" >&2; exit 1; fi; ln -sfn "$AGENT_MAIN_CHECKOUT/../$name" "$AGENT_SLOT/../$name"; done''',
+]
+
+# Each watched lockfile's setup command, run in a slot when the lockfile
+# differs from the one the slot last ran it for. A new slot gets a
+# copy-on-write clone of the main checkout's node_modules first.
+[[lockfiles]]
+path = "devbox.lock"
+run = "devbox install"
+
+[[lockfiles]]
+path = "pnpm-lock.yaml"
+run = "devbox run -- pnpm install --frozen-lockfile"

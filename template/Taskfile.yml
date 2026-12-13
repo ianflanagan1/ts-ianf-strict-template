@@ -1,32 +1,76 @@
 version: '3'
 
-# check, format and lint-file run the baseline's tasks, so their commands arrive as a version bump of
-# @ianflanagan1/ts-ianf-strict-baseline. Add the project's own steps around them. The include is optional because setup
-# installs it.
+# Each check runs the task of the same name in ts-preset-ianf-strict-2's
+# Taskfile.project.yml, which pnpm installs as a devDependency, so the checks
+# change when the preset does.
+vars:
+  PRESET_TASKS: node_modules/@ianflanagan1/ts-preset-ianf-strict-2/Taskfile.project.yml
+
 includes:
-  baseline:
-    taskfile: ./node_modules/@ianflanagan1/ts-ianf-strict-baseline/Taskfile.baseline.yml
+  # The agent worktree pool: task agent:start, agent:land, agent:status.
+  agent:
+    taskfile: ~/projects/agent-worktrees/Taskfile.agent.yml
     optional: true
 
 tasks:
   setup:
-    desc: Install dependencies from the lockfile and let direnv load the devbox environment
+    desc: Use the committed git hooks, install dependencies from the lockfile, and let direnv load the devbox environment
     cmds:
+      # The pre-commit hook runs task pre-commit. Git reads a relative hooks path from the
+      # top of the working tree, so each agent slot runs its own copy of .githooks.
+      - git config core.hooksPath .githooks
       - pnpm install --frozen-lockfile
-      - if command -v devbox >/dev/null && command -v direnv >/dev/null; then direnv allow; fi
+      - task -t {{.PRESET_TASKS}} setup
+
+  pre-commit:
+    desc: With everything staged, fix what the fixers can, lint, analyze, run the unit tests and stage the fixes; the git pre-commit hook runs it
+    # The fixers and checks work on the files on disk, not the index, so what
+    # is committed must be exactly the working tree: no unstaged change and no
+    # untracked file that isn't ignored.
+    preconditions:
+      - sh: git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]
+        msg: 'Unstaged or untracked changes: run git add -A, then commit again'
+    cmds:
+      - task -t {{.PRESET_TASKS}} pre-commit
+      # Stage what the fixers changed, so it goes into the commit; git reads
+      # the index again after the hook. Nothing partly staged can be lost: the
+      # precondition made the index match the working tree before the fixers
+      # ran, so the working tree now holds the staged changes plus the fixers'
+      # own, and nothing else.
+      - git add -A
 
   check:
-    desc: Formatting, types, lint, dependency rules, knip, ts-ianf-strict-baseline verify, tests and the COUPLED tags
+    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
     cmds:
-      - task: baseline:check
-      - coupled
+      - task -t {{.PRESET_TASKS}} check
 
-  format:
-    desc: Format every file
+  fix:
+    desc: Apply every fixer's fixes; fails only when a tool errors, never on a finding it can't fix
     cmds:
-      - task: baseline:format
+      - task -t {{.PRESET_TASKS}} fix
 
-  lint-file:
-    desc: Format, fix and lint the files given after --
+  fix:check:
+    desc: Run every fixer without fixing; fails if any would change a file
     cmds:
-      - task: baseline:lint-file
+      - task -t {{.PRESET_TASKS}} fix:check
+
+  lint:
+    desc: Check the project's own rules (pinned Node and tools, no suppression comments, the preset's settings only, coupled markers); reports, fixes nothing
+    cmds:
+      - task -t {{.PRESET_TASKS}} lint
+
+  analyze:
+    desc: tsc, ESLint, dependency-cruiser, knip and pnpm audit; reports, fixes nothing
+    cmds:
+      - task -t {{.PRESET_TASKS}} analyze
+
+  test:unit:
+    desc: The unit tests, every test but those in *.integration.test.ts
+    cmds:
+      - task -t {{.PRESET_TASKS}} test:unit
+
+  test:all:
+    desc: Every test, including those in *.integration.test.ts, which need real outside services
+    aliases: [test]
+    cmds:
+      - task -t {{.PRESET_TASKS}} test:all

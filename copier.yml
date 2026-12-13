@@ -23,15 +23,9 @@ integration:
     "pr-rebase: branches are rebased and land through pull requests": pr-rebase
     "pr-merge: branches merge the trunk in and land through pull requests": pr-merge
 
-node_version:
+# The tools' versions, and the Node and pnpm releases, are the preset's: its lint fails on any other, so they aren't
+# questions.
+preset_version:
   type: str
-  default: 24.21.0
-
-pnpm_version:
-  type: str
-  default: 12.9.0
-
-baseline_version:
-  type: str
-  help: The @ianflanagan1/ts-ianf-strict-baseline version range
-  default: ^0.2.0
+  help: The @ianflanagan1/ts-preset-ianf-strict-2 dependency; until it is on npm, link:<absolute path to its checkout>
+  default: link:/Users/ian/projects/typescript/presets/ts-preset-ianf-strict-2

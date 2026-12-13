@@ -13,8 +13,8 @@ tasks:
 
   test:
     desc: >-
-      Generate a project from the template and run its own check, ts-ianf-strict-baseline verify included. BASELINE replaces the
-      @ianflanagan1/ts-ianf-strict-baseline version range, e.g. file:/path/to/package.tgz to try a baseline that isn't on npm yet.
+      Generate a project from the template and run its own check. PRESET replaces the @ianflanagan1/ts-preset-ianf-strict-2
+      dependency, e.g. link:/path/to/a/checkout to try another checkout of the preset.
     vars:
       OUT:
         sh: mktemp -d
@@ -23,7 +23,7 @@ tasks:
       - >-
         copier copy --trust --defaults --quiet
         --data project_name=sample --data description='A sample project' --data integration=pr-rebase
-        {{if .BASELINE}}--data baseline_version={{shellQuote .BASELINE}}{{end}}
+        {{if .PRESET}}--data preset_version={{shellQuote .PRESET}}{{end}}
         . {{shellQuote .OUT}}/sample
       # The project declares the integration mode it was given, which repo-list and repo-fix read.
       - grep --quiet --line-regexp 'integration = "pr-rebase"' {{shellQuote .OUT}}/sample/.config/ianf-repo-tools.toml

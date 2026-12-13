@@ -1,10 +1,4 @@
 // @ts-check
-import { defineConfig } from 'eslint/config';
-import { baseline } from '@ianflanagan1/ts-ianf-strict-baseline/eslint';
+import { preset } from '@ianflanagan1/ts-preset-ianf-strict-2/eslint';
 
-export default defineConfig(baseline(import.meta.dirname), {
-  files: ['src/core/**/*.ts'],
-  rules: {
-    'no-restricted-imports': ['error', { patterns: [{ group: ['node:*'], message: 'The core does no I/O.' }] }],
-  },
-});
+export default preset(import.meta.dirname);

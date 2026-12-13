@@ -1,6 +1,6 @@
 # ts-ianf-strict-template
 
-A [copier](https://copier.readthedocs.io) template for a Node TypeScript project that starts on [`@ianflanagan1/ts-ianf-strict-baseline`](https://github.com/ianflanagan1/ts-ianf-strict-baseline) and passes its own `devbox run -- task check` from the first commit.
+A [copier](https://copier.readthedocs.io) template for a Node TypeScript project that starts on `@ianflanagan1/ts-preset-ianf-strict-2` and passes its own `devbox run -- task check` from the first commit.
 
 ```sh
 copier copy --trust gh:ianflanagan1/ts-ianf-strict-template my-project
@@ -10,15 +10,19 @@ copier copy --trust gh:ianflanagan1/ts-ianf-strict-template my-project
 
 ## What a project gets
 
-- devbox pinning Node, pnpm and go-task, and a `Taskfile.yml` with `setup`, `check`, `format` and `lint-file` tasks, the last three running the baseline's own through an include (`lint-file` is what the [static-checks](https://github.com/ianflanagan1/static-checks) hooks run on each edited file)
-- ESLint, tsconfig and Prettier from the baseline, with `ts-ianf-strict-baseline verify` in `check` so the project can't drift from it
-- dependency-cruiser, extending the baseline's rules that keep `src/core/` free of I/O, knip for unused code and dependencies, Vitest
-- a `Result` type in the core, a `main()` top-level handler, a GitHub Actions workflow that runs `devbox run -- task check`
-- a `.gitignore` with `/cache/`, where the baseline's tasks keep Prettier's, tsc's and ESLint's caches; `ts-ianf-strict-baseline verify` fails without it
+- devbox, through the preset's `plugin.json`, pinning Node, pnpm, go-task and coupled
+- a `Taskfile.yml` whose `fix`, `fix:check`, `lint`, `analyze`, `test:unit`, `test:all`, `pre-commit` and `check` run the preset's tasks of the same names, and a git pre-commit hook, `.githooks/pre-commit`, that runs `pre-commit`; `task setup` turns it on
+- `tsconfig.json`, `eslint.config.js` and `.prettierrc.json` as the preset's stubs, which only point at its settings; its `lint` fails on any change to them, and on settings of the project's own
+- the tools the preset runs (tsc, ESLint, Prettier, dependency-cruiser, knip, vitest) as `devDependencies`, at exactly the versions the preset names
+- a `Result` type, a `main()` top-level handler, a GitHub Actions workflow that runs `devbox run -- task check`
+- a `.gitignore` with `/cache/`, where the preset's tasks keep Prettier's, tsc's and ESLint's caches
+- `.agent-worktrees.toml`, so parallel Claude Code sessions can each work in a slot of the agent worktree pool
 - a `CLAUDE.md` to fill in
 - `.config/ianf-repo-tools.toml` with the integration mode you choose (`direct`, `pr-rebase` or `pr-merge`), which [repo-list and repo-fix](https://github.com/ianflanagan1/repo-tools) read; there's no default
 
-Settings that belong to every project live in the baseline package, so they reach existing projects as a version bump. That includes the dependency rules and the commands behind `check`, `format` and `lint-file`. The template only holds what can't be a package: devbox, the Taskfile's few lines, CI and starting files.
+Settings that belong to every project live in the preset, so they reach existing projects when it changes. The template only holds what can't be a package: devbox's include, the Taskfile's few lines, the hook, CI and starting files.
+
+Until the preset is on npm, a project links its checkout by absolute path (the `preset_version` question's default), and CI can't install it.
 
 ## Keeping a project current
 
@@ -34,4 +38,4 @@ merges what changed in the template since the project was made (it reads `.copie
 devbox run -- task check   # generate a project and run its check
 ```
 
-`devbox run -- task check BASELINE=file:/path/to/package.tgz` tries a baseline that isn't on npm yet.
+`devbox run -- task check PRESET=link:/path/to/a/checkout` tries another checkout of the preset.

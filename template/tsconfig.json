@@ -1,9 +1,1 @@
-{
-  "extends": "@ianflanagan1/ts-ianf-strict-baseline/tsconfig.json",
-  "compilerOptions": {
-    "types": ["node"],
-    "allowJs": true,
-    "checkJs": true
-  },
-  "include": ["src", "*.js", "*.ts", ".dependency-cruiser.js"]
-}
+{ "extends": "@ianflanagan1/ts-preset-ianf-strict-2/tsconfig.json" }
