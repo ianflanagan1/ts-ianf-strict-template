@@ -3,6 +3,8 @@
 # How work reaches the trunk, for repo-list and repo-fix. See ~/projects/cli/repo-tools.
 version = 1
 integration = "direct"
+# This repository is being phased out (see CLAUDE.md), so repo-fix leaves it alone.
+skip-fix = true
 
 [remotes.origin]
 git-host = "github"
