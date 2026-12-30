@@ -28,4 +28,6 @@ tasks:
       # The project declares the integration mode it was given, which repo-list and repo-fix read.
       - grep --quiet --line-regexp 'integration = "pr-rebase"' {{shellQuote .OUT}}/sample/.config/ianf-repo-tools.toml
       - git -C {{shellQuote .OUT}}/sample init --quiet
+      # As after cloning: setup turns on the git hook that check looks for.
+      - cd {{shellQuote .OUT}}/sample && devbox run -- task setup
       - cd {{shellQuote .OUT}}/sample && devbox run -- task check
